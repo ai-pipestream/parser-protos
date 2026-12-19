@@ -338,28 +338,42 @@ message TextCell {
   optional uint32 font_id = 7;
   // Font size in points.
   optional double font_size = 8;
+  // Fields 9 to 13 are set only for upright text: in a horizontal writing
+  // mode, its baseline level in the +x direction of page space, its letters
+  // standing up from it along +y, not turned over and not slanted by a
+  // matrix (an italic font is upright). First and last characters are in
+  // the order of `text`.
+  //
   // The printed line the cell is on. Numbers count from 0 per page, across
   // all of the page's PageChunk messages, and rise by one at each new line
   // in text_cells order; cells with one number are consecutive there. A
-  // cell continues the line of the cell before it when the vertical reach
-  // of their fonts (descent to ascent) overlaps at the two facing
-  // characters and the gap from the end of the one to the start of the
-  // other is at most four, and at least minus one, advances of the wider of
-  // those two characters. Cells of one line need not share a baseline (a
-  // superscript continues its line). Unset for text that is not set
-  // upright along the page's x axis, which also ends the line before it,
-  // and when the backend does not form lines.
+  // cell continues the line of the cell before it when both of these hold
+  // for the last character of that cell and the first of this one:
+  // - The vertical reach of their fonts (descent to ascent) overlaps;
+  //   reaches that only touch do not.
+  // - The gap from where the last character's advance ends to the origin of
+  //   the first, along +x, is at most four and at least minus one advances
+  //   of the wider of the two. It is measured from origins and advances,
+  //   not from bbox, and along +x for right-to-left text too, whose cells
+  //   are therefore mostly on lines of their own.
+  // Cells of one line need not share a baseline (a superscript continues
+  // its line). Unset for text that is not upright, which also ends the line
+  // before it, and when the backend does not form lines.
   optional uint32 line = 9;
-  // The y of the cell's baseline in page space: where its first character
-  // sits. Unset for text that is not set upright along the page's x axis,
-  // and when the backend does not report it.
+  // The y of the cell's baseline in page space: that of the origin of its
+  // first character. Unset for text that is not upright, and when the
+  // backend does not report it.
   optional double baseline = 10;
-  // The cell's font at the cell's size, as distances in page space along
-  // the y axis from baseline, in points as drawn (after the text matrix,
-  // so not ems times font_size): how far the font reaches above the
-  // baseline, how far it reaches below it (zero or negative), and how far
-  // its flat capitals rise above it. Set only with baseline; each is unset
-  // when the backend cannot read it.
+  // The font of the cell's first character at the size it is drawn, as
+  // distances in page space along the y axis from its baseline, in points
+  // as drawn (after the text matrix and every transformation around it, so
+  // not ems times font_size): how far the font reaches above the baseline,
+  // how far it reaches below it (zero or negative), and how far its flat
+  // capitals rise above it. ascent and descent are the ones the backend's
+  // PDF library gives for the font as a whole, so backends may differ in
+  // them; they are not the bounds of the cell's glyphs, and are the same
+  // for every cell in one font at one size. Set only with baseline; each is
+  // unset when the backend cannot read it.
   optional double ascent = 11;
   optional double descent = 12;
   optional double cap_height = 13;
