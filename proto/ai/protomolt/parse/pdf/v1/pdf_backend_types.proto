@@ -343,9 +343,16 @@ message TextCell {
   // standing up from it along +y, not turned over, mirrored or slanted by a
   // matrix (an italic font is upright). Which way the text reads does not
   // matter: level right-to-left text is upright. A character is one glyph the
-  // page draws, a combining mark drawn on its own included; first and last
-  // are those of the first and the last code point of `text`. A character's
-  // origin is where its glyph is placed, at the left end of its baseline; its
+  // page draws, a combining mark drawn on its own included. First and last
+  // are the first and the last of those glyphs in the cell, in the order the
+  // cell draws them. They are not the first and the last code point of
+  // `text` when one glyph yields several code points or several glyphs yield
+  // one: a ligature the page draws as one glyph is one character even when
+  // `text` spells it as two letters, and a precomposed letter drawn as one
+  // glyph is one character even when `text` has a base and a combining mark.
+  // A cell that draws no glyph has no first or last character; its line
+  // stays unset and it ends the line before it. A character's origin is
+  // where its glyph is placed, at the left end of its baseline; its
   // advance is the width the font gives the glyph, as drawn, a length without
   // character or word spacing or TJ adjustments, and ends that far along +x
   // from the origin.
@@ -380,15 +387,19 @@ message TextCell {
   // and every transformation around it, so not ems times font_size.
   // ascent and descent are the /Ascent and /Descent of the font descriptor,
   // not the bounds of the cell's glyphs; a missing /Descent beside an
-  // /Ascent is zero. For a font without a descriptor, or with one that has
-  // neither or zero for both, they are those the backend's PDF library
-  // takes from the font's bounding box or from the program it draws the
-  // font with, and only there may backends differ. cap_height is measured
-  // from the outline of a capital the font draws, not taken from
-  // /CapHeight. None of the three is set when the ascent is then not above
-  // zero, and each is unset when the backend cannot read it. They are the
-  // same for every cell that starts in one font at one size, and set only
-  // with baseline.
+  // /Ascent is zero. A missing /Ascent beside a /Descent is not filled from
+  // that /Descent and is not taken from the library fallback: the ascent is
+  // then not above zero, and none of the three is set. A /Descent written
+  // as a positive depth is that depth below the baseline. For a font
+  // without a descriptor, or with one that has neither or zero for both,
+  // they are those the backend's PDF library takes from the font's bounding
+  // box or from the program it draws the font with, and only there may
+  // backends differ. cap_height is measured from the outline of a flat
+  // capital the font draws, not from a round capital's overshoot and not
+  // taken from /CapHeight. None of the three is set when the ascent is then
+  // not above zero, and each is unset when the backend cannot read it. They
+  // are the same for every cell that starts in one font at one size, and set
+  // only with baseline.
   optional double ascent = 11;
   optional double descent = 12;
   optional double cap_height = 13;
